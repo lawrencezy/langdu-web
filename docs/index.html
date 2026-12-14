@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>朗读</title>
+<meta name="claude:search" content="把 AI 的回复粘贴进来就读给你听的朗读器。点哪句从哪句读，当前句子用黄色高亮跟随；底部播放条可以实时调 0.5 到 3 倍速、随时换声音、定时关闭。类似听书软件、文字转语音、TTS 朗读工具。">
+<meta name="theme-color" content="#101418">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>朗读</h1>
+  <button id="gwBadge" class="badge" type="button">正在准备声音…</button>
+  <button id="btnHistory" class="icon text" type="button" aria-label="最近读过">最近</button>
+  <button id="btnSettings" class="icon" type="button" aria-label="设置">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>
+  </button>
+</header>
+
+<main id="reader">
+  <section id="editor" hidden>
+    <textarea id="input" rows="8" placeholder="把 AI 的回复粘贴到这里，Markdown 也行"></textarea>
+    <div class="row">
+      <button id="btnClip" type="button">从剪贴板粘贴</button>
+      <button id="btnClear" type="button">清空</button>
+      <button id="btnCancel" type="button">取消</button>
+      <button id="btnGo" class="primary" type="button">开始朗读</button>
+    </div>
+  </section>
+  <p id="sampleNote" class="note" hidden>示例文本。点右下角的“粘贴”换成你的。</p>
+  <article id="doc"></article>
+</main>
+
+<footer class="player">
+  <div class="line">
+    <select id="voice" aria-label="声音"></select>
+    <select id="sleep" aria-label="定时关闭">
+      <option value="0">不定时</option>
+      <option value="15">15 分钟后停</option>
+      <option value="30">30 分钟后停</option>
+      <option value="45">45 分钟后停</option>
+      <option value="60">60 分钟后停</option>
+      <option value="90">90 分钟后停</option>
+    </select>
+  </div>
+  <div class="line speedrow">
+    <button id="btnPrev" class="icon" type="button" aria-label="上一句">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 5 9 12l10 7z"/></svg>
+    </button>
+    <input id="speed" type="range" min="0.5" max="3" step="0.05" value="1" aria-label="语速">
+    <button id="btnNext" class="icon" type="button" aria-label="下一句">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 5l10 7-10 7z"/></svg>
+    </button>
+    <output id="speedOut" for="speed">1.00×</output>
+  </div>
+  <div class="chips" id="chips"></div>
+  <!-- 常用的放右下角：拇指够得着 -->
+  <div class="line ctrl">
+    <button id="btnPaste" class="pill" type="button">粘贴</button>
+    <span id="left" class="muted"></span>
+    <button id="btnGoto" class="pill" type="button">去朗读页</button>
+    <button id="btnHere" class="pill" type="button">从本页读</button>
+    <button id="btnPlay" class="play" type="button" aria-label="播放">
+      <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+      <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM14 5h3v14h-3z"/></svg>
+      <span class="i-wait" aria-hidden="true"></span>
+    </button>
+  </div>
+</footer>
+
+<dialog id="dlgSettings">
+  <form method="dialog">
+    <h2>设置</h2>
+    <p id="localNote" class="muted" hidden></p>
+    <p id="standaloneNote" class="muted" hidden>这是单文件网页版，只能用这台设备自带的声音（安卓上就是系统设置里选的“文字转语音引擎”）。要用微软在线声音和电脑上的离线声音，打开电脑上语音网关的网址。</p>
+    <fieldset id="gwBox">
+      <legend>语音网关（在线声音和电脑上的离线声音）</legend>
+      <label>地址<input id="gwUrl" type="url" inputmode="url" autocomplete="off" placeholder="网页就是网关打开的：留空"></label>
+      <label>口令<input id="gwToken" type="password" autocomplete="off" placeholder="网关没设口令就留空"></label>
+      <div class="row"><button id="btnConnect" type="button">连接</button></div>
+      <p id="gwInfo" class="muted"></p>
+    </fieldset>
+    <fieldset>
+      <legend>朗读</legend>
+      <label class="check"><input type="checkbox" id="optSkipCode" checked>跳过代码块和公式</label>
+      <label class="check"><input type="checkbox" id="optLinks">网址读出域名（不勾就读“链接”）</label>
+      <label class="check"><input type="checkbox" id="optFollow" checked>高亮自动跟随滚动</label>
+      <label class="check"><input type="checkbox" id="optHq" checked>调速停下后，后面按新速度重新合成（更自然）</label>
+      <label class="check"><input type="checkbox" id="optAll">列出全部声音</label>
+      <label>在线声音出错时改用<select id="fallback"></select></label>
+      <label>提前准备<select id="prefetch"><option value="1">1 段</option><option value="2" selected>2 段</option><option value="3">3 段</option><option value="4">4 段</option></select></label>
+    </fieldset>
+    <p id="netInfo" class="muted"></p>
+    <p class="muted">朗读 <span id="ver">0.3.0</span> · 选离线声音时，文字只在这台设备上变成声音，不发给任何人；选网关的在线声音时，网关再把这几句发给声音服务。</p>
+    <div class="row end"><button value="close" class="primary">完成</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgHistory">
+  <form method="dialog">
+    <h2>最近读过</h2>
+    <ul id="histList"></ul>
+    <div class="row end"><button id="btnHistClear" type="button">清空</button><button value="close" class="primary">关闭</button></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+<audio id="audio" preload="auto"></audio>
+
+<script>window.LANGDU_PAGES = true;</script>
+<script src="text.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

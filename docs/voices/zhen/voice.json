@@ -1,0 +1,53 @@
+{
+ "label": "内置女声（中英混读）",
+ "acoustic": "acoustic.onnx",
+ "vocoder": "vocoder.onnx",
+ "lexicon": "lexicon.txt",
+ "tokens": "tokens.txt",
+ "fsts": [
+  "date-zh.fst",
+  "number-zh.fst",
+  "phone-zh.fst"
+ ],
+ "made_from": {
+  "acoustic": "matcha-icefall-zh-en/model-steps-3.onnx (f16)",
+  "vocoder": "vocos-16khz-univ.onnx (int8)"
+ },
+ "files": [
+  {
+   "name": "acoustic.onnx",
+   "size": 38679099,
+   "sha256": "7e1754f7ed03cf075b32c22c776692924cafc4006b592068e87545866964821c"
+  },
+  {
+   "name": "vocoder.onnx",
+   "size": 14597302,
+   "sha256": "e38a944f35342bd38c8d507b82302643090b61a8538ba8ba36b50067e456c8e3"
+  },
+  {
+   "name": "lexicon.txt",
+   "size": 1400278,
+   "sha256": "599efdcdaff4df2a123ce988c2cb90abcd59b919ef609ce36eb587d68b7ca2c0"
+  },
+  {
+   "name": "tokens.txt",
+   "size": 21146,
+   "sha256": "77fee8e5e5dd96b3547119e6159292c648e99e065c54c97777722e3ce710b9a4"
+  },
+  {
+   "name": "date-zh.fst",
+   "size": 59154,
+   "sha256": "eb8aa079ae3cb81d8f4404992f39d61a0cb990947512b5b8d1e54d1f6980e718"
+  },
+  {
+   "name": "number-zh.fst",
+   "size": 64482,
+   "sha256": "743f402181fcfebf76cc2f0546b71fa26476e626fbe4e460fb7b4c3a7a8bd5bd"
+  },
+  {
+   "name": "phone-zh.fst",
+   "size": 88630,
+   "sha256": "1ac2b6fa56b1442320c4de7db08353bab8963a2b57f365eebcdd3a2d3562f8d7"
+  }
+ ]
+}
